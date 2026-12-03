@@ -165,6 +165,23 @@ dialog::backdrop{background:#0a0e1a99}
 #acct.ok{color:#1f8a5b}
 #acct.bad{color:#c4314b}
 .warn{grid-column:1/-1;background:#fde8ec;color:#7a1a2d;border:1px solid #f0aebb;border-radius:10px;padding:9px 14px;font-size:14px}
+/* rolling view */
+#rollv .rl-hd,#rollv .rw{display:grid;grid-template-columns:104px repeat(7,minmax(0,1fr))}
+#rollv .rl-hd div{padding:4px 6px;font-weight:600;font-size:13px;color:var(--mut)}
+#rollv .rw{border-top:1px solid var(--line);border-left:1px solid var(--line)}
+#rollv .rl-hd+.rw{border-top:1px solid var(--line)}
+#rollv .rg{padding:10px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);border-left:4px solid transparent;margin-left:-1px;display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mut)}
+#rollv .rg b{font-size:14px;color:var(--ink)}
+#rollv .rw.cur .rg{border-left-color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,transparent)}
+#rollv .rw.cur .rg b{color:var(--acc)}
+#rollv .rw.last .rg b{font-weight:500;color:var(--mut)}
+#rollv .day{border-top:0;border-left:0;min-height:112px}
+#rollv .day.tint{background:color-mix(in srgb,var(--mut) 8%,var(--card))}
+#rollv .day.gone{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--mut) 5%,transparent) 0 6px,color-mix(in srgb,var(--mut) 10%,transparent) 6px 12px)}
+#rollv .day.gone .n b{color:var(--mut);font-weight:500}
+#rollv .day.today .n b{color:var(--on)}
+#rollv .n em{font-style:normal;font-weight:600;color:var(--acc);font-size:12px}
+.rdet{display:none}
 /* categories tab */
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
 #add,#acct{white-space:nowrap}
@@ -203,6 +220,7 @@ dialog::backdrop{background:#0a0e1a99}
 #npta{flex:1;resize:none;font:inherit;font-size:16px;line-height:1.55;padding:14px;min-height:0}
 .npf{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
 /* master tasks */
+.pill .pck{width:13px;height:13px;margin:0 5px 0 0;vertical-align:-2px;accent-color:var(--acc);cursor:pointer}
 :root{--pur:#6b3fb5}
 .dm{display:inline-block;width:7px;height:7px;background:var(--c,#8e5bd6);transform:rotate(45deg);flex:none;margin-right:6px;vertical-align:1px}
 .fl{flex:none}
@@ -266,7 +284,15 @@ input[type=date].sdt{width:150px;flex:none;padding:5px 8px;font-size:13px}
   dialog#mp[open]{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border:0;margin:0}
   .mpw{padding:12px}.mcard h1{font-size:26px}
   .sr{flex-wrap:wrap}.sr .st{flex:1 1 calc(100% - 110px)}.sdt{margin-left:32px}
-  .pill .dm,.pill .fl{display:none}
+  .pill .dm,.pill .fl,.pill .pck{display:none}
+  #rollv .rl-hd,#rollv .rw{grid-template-columns:repeat(7,minmax(0,1fr))}
+  #rollv .rl-hd div{padding:4px 0;text-align:center;font-size:11px}
+  #rollv .rl-hd div:first-child{display:none}
+  #rollv .rw{border-left:0;border-top:0}
+  #rollv .rg{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:baseline;border:0;margin:6px 0 2px;padding:6px 8px 4px;border-left:4px solid transparent}
+  #rollv .day{min-height:56px;border:0}
+  #rollv .n em{display:none}
+  .rdet{display:grid;gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.rdet h3{font-size:16px;margin:0}
   .ccards{grid-template-columns:1fr;gap:12px}
   .ccard{min-height:0;padding:14px 16px}.cch h3{font-size:17px}
   .cttl h1{font-size:26px}
@@ -314,11 +340,12 @@ input[type=date].sdt{width:150px;flex:none;padding:5px 8px;font-size:13px}
 <main class="card">
   <div class="cbar">
     <div class="nav"><button class="btn" id="prev" aria-label="Previous">‹</button><button class="btn" id="tod">Today</button><button class="btn" id="next" aria-label="Next">›</button><h2 id="ml"></h2></div>
-    <div class="ctl"><div class="pvw">Past events<div class="vs pv" role="group" aria-label="Past events"><button data-p="show">Show</button><button data-p="fade">Fade</button><button data-p="hide">Hide</button></div></div><div class="vs" id="vs"><button data-v="month">Month</button><button data-v="week">Week</button></div></div>
+    <div class="ctl"><div class="pvw">Past events<div class="vs pv" role="group" aria-label="Past events"><button data-p="show">Show</button><button data-p="fade">Fade</button><button data-p="hide">Hide</button></div></div><div class="vs" id="vs"><button data-v="roll">Rolling</button><button data-v="month">Month</button><button data-v="week">Week</button></div></div>
   </div>
   <div class="filters" id="filters"></div>
   <div class="grid" id="cal"></div>
   <div id="weekv" hidden><div class="wk" id="wk"></div><div id="wm"></div></div>
+  <div id="rollv" hidden></div>
 </main>
 
 <aside class="card">
@@ -425,7 +452,7 @@ const FIREBASE_CONFIG={
   appId:"1:527643168417:web:9a42dacf1c4b6731592ae0"
 };
 
-const VERSION='build 35';
+const VERSION='build 37';
 const K='planner-v1',PAL=['#3b6fd4','#2f9e6e','#d6455d','#d99a1e','#8e5bd6','#14a3b8','#e2692f','#6b7a8f'],H=56;
 const $=s=>document.querySelector(s),p=n=>String(n).padStart(2,'0');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -459,7 +486,7 @@ const WDN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 const mon=d=>addD(d,-((d.getDay()+6)%7));
 const isPhone=()=>matchMedia('(max-width:600px)').matches;
-let VIEW=lget(K+'-view')==='week'?'week':'month',WS=mon(n0),SELOFF=(n0.getDay()+6)%7;
+let VIEW=['roll','month','week'].includes(lget(K+'-view2'))?lget(K+'-view2'):'roll',WS=mon(n0),SELOFF=(n0.getDay()+6)%7,ROFF=0,RSEL=null;
 let PAST=lget(K+'-past');if(!['show','fade','hide'].includes(PAST))PAST='show';
 const pastHide=(i,s)=>PAST==='hide'&&i.type==='event'&&typeof s==='string'&&s<today();
 const pastCls=(i,s)=>PAST==='fade'&&i.type==='event'&&typeof s==='string'&&s<today()?' past':'';
@@ -483,7 +510,7 @@ const mc=i=>`--c:${col(i)};--onc:${onc(col(i))}`;
 const chips=(k,add=true)=>S.cats.map(c=>`<button type="button" class="chip ${SETS[k].has(c.id)?'on':''}" style="--c:${c.color}" data-s="${k}" data-c="${c.id}">${esc(c.name)}</button>`).join('')+(add?`<button type="button" class="chip add" data-s="${k}" data-c="+">+ new</button>`:'');
 const tags=i=>cats(i).map(c=>`<span class="tag" style="--c:${c.color}">${esc(c.name)}</span>`).join('');
 const dl=s=>{const t=today(),n=Math.round((pd(s)-pd(t))/864e5);return n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':pd(s).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
-const pill=(i,s)=>i.type==='master'?`<div class="pill master" data-mp="${i.id}" style="${mc(i)}">${FLAG}${esc(i.title)}</div>`:`<div class="pill ${i.type}${i.master?' sub':''} ${i.done?'done':''}${pastCls(i,s)}" data-e="${i.id}" style="--c:${col(i)}">${i.type==='task'?(i.master?'<i class="dm"></i>':(i.done?'☑ ':'☐ ')):''}${i.rep?'↻ ':''}${i.start?`<b>${i.start}</b> `:''}${esc(i.title)}${cats(i).slice(1).map(c=>`<i class="dot" style="--c:${c.color}"></i>`).join('')}</div>`;
+const pill=(i,s)=>i.type==='master'?`<div class="pill master" data-mp="${i.id}" style="${mc(i)}">${FLAG}${esc(i.title)}</div>`:`<div class="pill ${i.type}${i.master?' sub':''} ${i.done?'done':''}${pastCls(i,s)}" data-e="${i.id}" style="--c:${col(i)}">${i.type==='task'?`<input type="checkbox" class="pck" data-t="${i.id}" ${i.done?'checked':''} aria-label="Mark done">${i.master?'<i class="dm"></i>':''}`:''}${i.rep?'↻ ':''}${i.start?`<b>${i.start}</b> `:''}${esc(i.title)}${cats(i).slice(1).map(c=>`<i class="dot" style="--c:${c.color}"></i>`).join('')}</div>`;
 const row=(i,sd,o={})=>{
   const m=i.type==='master',par=i.master&&mt(i.master);
   return `<div class="tr"><input type="checkbox" data-t="${i.id}" ${i.done?'checked':''} aria-label="Done"><div class="tb" ${m?`data-mp="${i.id}"`:`data-e="${i.id}"`}><div class="tt ${i.done?'done':''}">${m?FLAG+' ':''}${esc(i.title)}</div><div class="tm">${m?`<span class="tag mtag" style="${mc(i)}">Master task</span>`:''}${sd&&i.date?`<span class="${i.date<today()&&!i.done?'dd':''}">${dl(i.date)}</span>`:(sd&&o.nd&&!i.done?'<span>No date</span>':'')}${i.start?`<span>${i.start}</span>`:''}${par&&!o.hp?`<span class="tag mtag" data-mp="${par.id}" style="${mc(par)}"><i class="dm"></i>${esc(par.title)}</span>`:''}${o.nt?'':tags(i)}</div></div><button class="ed" data-e="${i.id}" aria-label="Edit" title="Edit">✎</button></div>`;
@@ -517,10 +544,32 @@ function renderWeek(){
 }
 function renderCal(){
   const wk=VIEW==='week';
-  $('#cal').hidden=wk;$('#weekv').hidden=!wk;
+  $('#cal').hidden=VIEW!=='month';$('#weekv').hidden=!wk;$('#rollv').hidden=VIEW!=='roll';
   document.querySelectorAll('#vs button').forEach(b=>{const on=b.dataset.v===VIEW;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   if(wk){$('#ml').textContent=weekLabel();renderWeek()}
+  else if(VIEW==='roll'){$('#ml').textContent=rollLabel();renderRoll()}
   else{$('#ml').textContent=new Date(Y,M,1).toLocaleDateString(undefined,{month:isPhone()?'short':'long',year:'numeric'});renderMonth()}
+}
+const rollStart=()=>addD(mon(addD(new Date(),-7)),7*ROFF);
+function rollLabel(){const s=rollStart(),e=addD(s,34),f=d=>d.toLocaleDateString(undefined,{day:'numeric',month:'short'});return `${f(s)} – ${f(e)}${isPhone()?'':' '+e.getFullYear()}`}
+const rollItems=s=>on(s).filter(i=>!(i.type!=='event'&&i.done)&&!pastHide(i,s));
+function renderRoll(){
+  const t=today(),start=rollStart(),sS=ds(start),eS=ds(addD(start,34)),names=['Last week','This week','Next week','In 2 weeks','In 3 weeks'];
+  const base=start.getFullYear()*12+start.getMonth(),f=d=>d.toLocaleDateString(undefined,{day:'numeric',month:'short'});
+  const sel=RSEL&&RSEL>=sS&&RSEL<=eS?RSEL:(t>=sS&&t<=eS?t:sS),phone=isPhone();
+  let g='<div class="rl-hd"><div></div>'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div>${d}</div>`).join('')+'</div>';
+  for(let w=0;w<5;w++){
+    const ws=addD(start,7*w),we=addD(ws,6);
+    g+=`<div class="rw${ROFF===0&&w===1?' cur':''}${ROFF===0&&w===0?' last':''}"><div class="rg"><b>${ROFF===0?names[w]:'Week of '+f(ws)}</b><span>${f(ws)} – ${f(we)}</span></div>`;
+    for(let d=0;d<7;d++){
+      const day=addD(ws,d),s=ds(day),L=rollItems(s),tint=(((day.getFullYear()*12+day.getMonth())-base)%2)!==0,lab=day.getDate()===1||(w===0&&d===0);
+      g+=`<div class="day${tint?' tint':''}${s<t?' gone':''}${s===t?' today':''}${phone&&s===sel?' sel':''}" data-d="${s}"><span class="n"><b>${day.getDate()}</b>${lab?`<em>${day.toLocaleDateString(undefined,{month:'short'})}</em>`:''}</span>${L.slice(0,3).map(i=>pill(i,s)).join('')}${L.length>3?`<div class="more">+${L.length-3} more</div>`:''}</div>`;
+    }
+    g+='</div>';
+  }
+  const det=rollItems(sel);
+  const dh=`<div class="rdet"><h3>${pd(sel).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</h3>${det.map(i=>i.type==='event'?wev(i,sel):wtask(i)).join('')||'<p class="wnone">Nothing on this day.</p>'}<button class="btn" data-d="${sel}" data-hourly="1">Open hourly view</button></div>`;
+  $('#rollv').innerHTML=g+dh;
 }
 function renderMonth(){
   const first=new Date(Y,M,1),off=(first.getDay()+6)%7,t=today();
@@ -688,14 +737,15 @@ function masterAction(x){
 function openDay(d){D=d;if(!$('#dy').open){$('#dy').showModal();if(document.activeElement)document.activeElement.blur()}renderDay(true)}
 function shiftDay(n){const x=pd(D);x.setDate(x.getDate()+n);D=ds(x);renderDay(true)}
 function shiftMonth(n){const d=new Date(Y,M+n,1);Y=d.getFullYear();M=d.getMonth();renderCal()}
-function shiftNav(n){if(VIEW==='week'){WS=addD(WS,7*n);renderCal()}else shiftMonth(n)}
-function goToday(){const n=new Date();Y=n.getFullYear();M=n.getMonth();WS=mon(n);SELOFF=(n.getDay()+6)%7;renderCal()}
+function shiftNav(n){if(VIEW==='week'){WS=addD(WS,7*n);renderCal()}else if(VIEW==='roll'){ROFF+=n;RSEL=null;renderCal()}else shiftMonth(n)}
+function goToday(){const n=new Date();Y=n.getFullYear();M=n.getMonth();WS=mon(n);SELOFF=(n.getDay()+6)%7;ROFF=0;RSEL=null;renderCal()}
 function setView(v){
   if(v===VIEW)return;
   const t=new Date();
-  if(v==='week'){const cur=t.getFullYear()===Y&&t.getMonth()===M;WS=mon(cur?t:new Date(Y,M,1));SELOFF=cur?(t.getDay()+6)%7:0}
-  else{const m=addD(WS,3);Y=m.getFullYear();M=m.getMonth()}
-  VIEW=v;lset(K+'-view',v);renderCal();
+  if(v==='week'){const cur=VIEW==='roll'||(t.getFullYear()===Y&&t.getMonth()===M);WS=mon(cur?t:new Date(Y,M,1));SELOFF=cur?(t.getDay()+6)%7:0}
+  else if(v==='month'){if(VIEW==='week'){const m=addD(WS,3);Y=m.getFullYear();M=m.getMonth()}else{Y=t.getFullYear();M=t.getMonth()}}
+  else{ROFF=0;RSEL=null}
+  VIEW=v;lset(K+'-view2',v);renderCal();
 }
 
 function setType(){
@@ -817,6 +867,7 @@ document.addEventListener('click',e=>{
   if(x=t.closest('[data-sd]')){SELOFF=+x.dataset.sd;renderWeek();return}
   if(x=t.closest('[data-d]')){
     if(x.closest('#ccal')){if(isPhone()){CSEL=x.dataset.d;renderCats();return}DCAT=CID}
+    if(x.closest('#rollv')&&isPhone()&&!x.dataset.hourly){RSEL=x.dataset.d;renderRoll();return}
     openDay(x.dataset.d);
   }
 });
